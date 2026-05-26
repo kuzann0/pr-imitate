@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MARINA Purchase Request Form</title>
+
+  <!-- PDF Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #d6d6d6;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      color: #000;
+      min-height: 100vh;
+      padding: 24px 0 40px;
+    }
+
+    /* ── Toolbar ─────────────────────────────── */
+    #toolbar {
+      width: 780px;
+      margin: 0 auto 14px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    #toolbar button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 22px;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      font-weight: bold;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    #toolbar button:active { transform: scale(0.97); }
+
+    #btn-reset {
+      background: #888;
+      color: #fff;
+    }
+    #btn-reset:hover { background: #666; }
+
+    #btn-pdf {
+      background: #003399;
+      color: #fff;
+    }
+    #btn-pdf:hover { background: #0044cc; }
+
+    /* ── Paper ───────────────────────────────── */
+    #form-wrapper {
+      background: #fff;
+      width: 780px;
+      margin: 0 auto;
+      padding: 26px 32px 28px;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      color: #000;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+    }
+
+    /* ── Meta ────────────────────────────────── */
+    .form-meta {
+      text-align: right;
+      font-size: 10.5px;
+      font-style: italic;
+      margin-bottom: 6px;
+      line-height: 1.5;
+    }
+
+    /* ── Header ──────────────────────────────── */
+    .form-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 2px;
+    }
+    .form-header img {
+      width: 62px;
+      height: 62px;
+      object-fit: contain;
+    }
+    .header-text {
+      text-align: center;
+      line-height: 1.6;
+      font-size: 12.5px;
+    }
+    .header-text .bold { font-weight: bold; font-size: 13px; }
+
+    .form-title {
+      text-align: center;
+      font-weight: bold;
+      font-size: 14px;
+      text-transform: uppercase;
+      margin: 10px 0 12px;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Main Table ──────────────────────────── */
+    .pr-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.2px solid #000;
+    }
+    .pr-table td,
+    .pr-table th {
+      border: 1px solid #000;
+      padding: 3px 6px;
+      vertical-align: middle;
+    }
+
+    /* ── Inline field inputs ─────────────────── */
+    .f {
+      border: none;
+      border-bottom: 1px solid #666;
+      outline: none;
+      font-family: Arial, sans-serif;
+      font-size: 11.5px;
+      background: transparent;
+      color: #000;
+      padding: 1px 3px;
+    }
+    .f:focus { border-bottom: 1.5px solid #003399; background: #f0f4ff; }
+
+    /* Office row */
+    .office-block { padding: 5px 7px; }
+    .office-block label { font-size: 11px; }
+    .office-block .f { width: calc(100% - 90px); }
+    .div-input { width: calc(100% - 130px) !important; }
+    .pr-input  { width: calc(100% - 70px)  !important; }
+    .sai-input { width: calc(100% - 70px)  !important; }
+
+    /* Items header */
+    .items-hdr th {
+      text-align: center;
+      font-weight: bold;
+      font-size: 11px;
+      background: #f4f4f4;
+      padding: 5px 3px;
+    }
+
+    /* Item rows */
+    .item-row td { padding: 2px 3px; height: 22px; }
+    .item-row input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-family: Arial, sans-serif;
+      font-size: 11px;
+      background: transparent;
+      text-align: center;
+      color: #000;
+      padding: 1px;
+    }
+    .item-row input.desc-input { text-align: left; }
+    .item-row input.tc-input   { background: #fafafa; text-align: right; }
+    .item-row input.uc-input   { text-align: right; }
+    .item-row input:focus:not(.tc-input) { background: #f0f4ff; }
+
+    /* Requisitioning section */
+    .req-header td {
+      text-align: center;
+      font-weight: bold;
+      font-size: 11px;
+      background: #f4f4f4;
+      padding: 4px;
+    }
+    .sig-row td { padding: 4px 7px; font-size: 11px; }
+    .sig-row .f-wide {
+      width: calc(100% - 10px);
+      font-weight: bold;
+      text-align: center;
+      font-size: 12px;
+    }
+    .sig-row .f-desig {
+      width: calc(100% - 10px);
+      text-align: center;
+      font-size: 11.5px;
+    }
+
+    /* Purpose row */
+    .purpose-row td { padding: 4px 7px; }
+    .purpose-label { font-weight: bold; font-size: 11px; }
+    .purpose-input { width: calc(100% - 10px); font-size: 11px; }
+
+    /* Certification */
+    .cert-outer { padding: 0; }
+    .cert-inner { padding: 8px 14px; }
+    .cert-title {
+      text-align: center;
+      font-weight: bold;
+      font-size: 12.5px;
+      margin-bottom: 8px;
+    }
+    .cert-cols {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+    }
+    .cert-left { flex: 1; padding-left: 16px; }
+    .cert-right { flex: 1; text-align: center; padding-right: 10px; }
+    .cert-check {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 4px 0;
+      font-size: 11px;
+    }
+    .cert-check input[type="checkbox"] {
+      width: 13px;
+      height: 13px;
+      cursor: pointer;
+      accent-color: #003399;
+    }
+    .cert-name { font-weight: bold; font-size: 12px; margin-top: 10px; }
+    .cert-desig { font-size: 11px; }
+
+    /* Approve row */
+    .approve-row td { padding: 6px 12px; }
+    .approve-opts {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
+    .approve-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .approve-opt input[type="checkbox"] {
+      width: 13px;
+      height: 13px;
+      accent-color: #003399;
+      cursor: pointer;
+    }
+
+    /* Final sigs */
+    .final-name {
+      text-align: center;
+      font-weight: bold;
+      font-size: 12px;
+    }
+    .final-desig {
+      text-align: center;
+      font-size: 11px;
+    }
+
+    /* Note row */
+    .note-row td {
+      font-size: 10px;
+      font-style: italic;
+      padding: 5px 8px;
+      line-height: 1.5;
+    }
+
+    /* ── Column widths ───────────────────────── */
+    col.c-no   { width: 6%;  }
+    col.c-unit { width: 8%;  }
+    col.c-desc { width: 47%; }
+    col.c-qty  { width: 9%;  }
+    col.c-uc   { width: 15%; }
+    col.c-tc   { width: 15%; }
+
+    /* ── Print / PDF tweaks ──────────────────── */
+    @media print {
+      body { background: #fff; padding: 0; }
+      #toolbar { display: none; }
+      #form-wrapper { box-shadow: none; margin: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toolbar -->
+  <div id="toolbar">
+    <button id="btn-reset" onclick="resetForm()">&#x21BA; Reset Form</button>
+    <button id="btn-pdf"   onclick="downloadPDF()">&#11015; Download as PDF</button>
+  </div>
+
+  <!-- Form Paper -->
+  <div id="form-wrapper">
+
+    <div class="form-meta">
+      Form No. QMS-10/2-1<br>
+      Revision No./Date: 0/15 Nov 2010
+    </div>
+
+    <div class="form-header">
+      <img
+        src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/MARINA_%28Philippines%29_logo.png/180px-MARINA_%28Philippines%29_logo.png"
+        alt="MARINA Logo"
+        onerror="this.style.visibility='hidden'"
+      />
+      <div class="header-text">
+        Republic of the Philippines<br>
+        Department of Transportation<br>
+        <span class="bold">MARITIME INDUSTRY AUTHORITY</span>
+      </div>
+    </div>
+
+    <div class="form-title">Purchase Request</div>
+
+    <table class="pr-table">
+      <colgroup>
+        <col class="c-no">
+        <col class="c-unit">
+        <col class="c-desc">
+        <col class="c-qty">
+        <col class="c-uc">
+        <col class="c-tc">
+      </colgroup>
+
+      <!-- Office / PR / SAI -->
+      <tr>
+        <td colspan="3" class="office-block">
+          <label>Office:&nbsp;</label>
+          <input class="f" id="office" placeholder="MFAS" style="width:calc(100% - 50px);" />
+          <br><br>
+          <label>Division/Section:&nbsp;</label>
+          <input class="f div-input" id="division" placeholder="" />
+        </td>
+        <td colspan="3" class="office-block">
+          <label>PR No. :&nbsp;</label>
+          <input class="f pr-input" id="pr_no" placeholder="" />
+          <br><br>
+          <label>SAI No.:&nbsp;</label>
+          <input class="f sai-input" id="sai_no" placeholder="" />
+        </td>
+      </tr>
+
+      <!-- Items header -->
+      <tr class="items-hdr">
+        <th>Item<br>No.</th>
+        <th>Unit</th>
+        <th>Item Description</th>
+        <th>Qty</th>
+        <th>Unit Cost</th>
+        <th>Total Cost</th>
+      </tr>
+
+      <!-- Item rows (12) — generated by JS -->
+      <tbody id="items-body"></tbody>
+
+      <!-- Requisitioning Officer -->
+      <tr class="req-header">
+        <td colspan="6">Requisitioning Officer</td>
+      </tr>
+      <tr class="sig-row">
+        <td colspan="2">Signature:</td>
+        <td colspan="4">&nbsp;</td>
+      </tr>
+      <tr class="sig-row">
+        <td colspan="2">Printed Name:</td>
+        <td colspan="4">
+          <input class="f f-wide" id="req_name" placeholder="ATTY. MARIVIC S. RAMOS" />
+        </td>
+      </tr>
+      <tr class="sig-row">
+        <td colspan="2">Designation</td>
+        <td colspan="4">
+          <input class="f f-desig" id="req_desig" placeholder="Director II, MFAS" />
+        </td>
+      </tr>
+
+      <!-- Purpose -->
+      <tr class="purpose-row">
+        <td colspan="2"><span class="purpose-label">Purpose</span></td>
+        <td colspan="4">
+          <input class="f purpose-input" id="purpose"
+            placeholder="e.g. monthly regular supplies, as per APP, special projects, etc." />
+        </td>
+      </tr>
+
+      <!-- Certification -->
+      <tr class="cert-outer">
+        <td colspan="6" class="cert-inner">
+          <div class="cert-title">CERTIFICATION</div>
+          <div class="cert-cols">
+            <div class="cert-left">
+              <div class="cert-check">
+                <input type="checkbox" id="funds_avail" />
+                <label for="funds_avail">FUNDS AVAILABLE</label>
+              </div>
+              <div class="cert-check">
+                <input type="checkbox" id="no_funds" />
+                <label for="no_funds">NO FUNDS AVAILABLE</label>
+              </div>
+            </div>
+            <div class="cert-right">
+              <div class="cert-name">DAN HENRY V. RAMIREZ</div>
+              <div class="cert-desig">Chief, Budget Division</div>
+            </div>
+          </div>
+        </td>
+      </tr>
+
+      <!-- Approved / Disapproved -->
+      <tr class="approve-row">
+        <td colspan="6">
+          <div class="approve-opts">
+            <label class="approve-opt">
+              <input type="checkbox" id="approved" />
+              Approved
+            </label>
+            <label class="approve-opt">
+              <input type="checkbox" id="disapproved" />
+              Disapproved
+            </label>
+          </div>
+        </td>
+      </tr>
+
+      <!-- Final signatures -->
+      <tr class="sig-row">
+        <td colspan="2">Signature:</td>
+        <td colspan="4">&nbsp;</td>
+      </tr>
+      <tr class="sig-row">
+        <td colspan="2">Printed Name:</td>
+        <td colspan="4" class="final-name">SONIA B. MALALUAN</td>
+      </tr>
+      <tr class="sig-row">
+        <td colspan="2">Designation</td>
+        <td colspan="4" class="final-desig">Administrator</td>
+      </tr>
+
+      <!-- Note -->
+      <tr class="note-row">
+        <td colspan="6">
+          <em>Note: Please indicate a specific purpose other than "for official use of the Office."
+          (e.g. monthly regular supplies, as per APP. special projects, etc.)</em>
+        </td>
+      </tr>
+    </table>
+
+  </div><!-- /#form-wrapper -->
+
+  <script>
+    /* ── Build item rows ─────────────────────── */
+    const NUM_ROWS = 12;
+    const tbody = document.getElementById('items-body');
+
+    for (let i = 1; i <= NUM_ROWS; i++) {
+      const tr = document.createElement('tr');
+      tr.className = 'item-row';
+      tr.innerHTML = `
+        <td style="text-align:center;">${i}</td>
+        <td><input type="text"   class="unit-input" placeholder="" /></td>
+        <td><input type="text"   class="desc-input" placeholder="" /></td>
+        <td><input type="number" class="qty-input"  placeholder="" min="0" step="any" /></td>
+        <td><input type="number" class="uc-input"   placeholder="" min="0" step="any" /></td>
+        <td><input type="number" class="tc-input"   placeholder="" readonly tabindex="-1" /></td>
+      `;
+      const qty = tr.querySelector('.qty-input');
+      const uc  = tr.querySelector('.uc-input');
+      const tc  = tr.querySelector('.tc-input');
+      const calcTotal = () => {
+        const q = parseFloat(qty.value);
+        const u = parseFloat(uc.value);
+        tc.value = (isFinite(q) && isFinite(u)) ? (q * u).toFixed(2) : '';
+      };
+      qty.addEventListener('input', calcTotal);
+      uc.addEventListener('input',  calcTotal);
+      tbody.appendChild(tr);
+    }
+
+    /* ── Reset ───────────────────────────────── */
+    function resetForm() {
+      if (!confirm('Clear all fields?')) return;
+      document.querySelectorAll('input[type="text"], input[type="number"]').forEach(el => el.value = '');
+      document.querySelectorAll('input[type="checkbox"]').forEach(el => el.checked = false);
+    }
+
+    /* ── PDF Download ────────────────────────── */
+    async function downloadPDF() {
+      const btn = document.getElementById('btn-pdf');
+      btn.disabled = true;
+      btn.textContent = 'Generating…';
+
+      /* Temporarily replace inputs with spans so html2canvas captures values */
+      const inputs = document.querySelectorAll('#form-wrapper input[type="text"], #form-wrapper input[type="number"]');
+      const swaps  = [];
+
+      inputs.forEach(inp => {
+        const span = document.createElement('span');
+        const val  = inp.value || inp.placeholder || '';
+        span.textContent   = val;
+        span.style.cssText = `
+          display: inline-block;
+          font-family: Arial, sans-serif;
+          font-size: ${getComputedStyle(inp).fontSize};
+          font-weight: ${getComputedStyle(inp).fontWeight};
+          color: #000;
+          min-width: 20px;
+          vertical-align: middle;
+        `;
+        inp.parentNode.insertBefore(span, inp);
+        inp.style.display = 'none';
+        swaps.push({ inp, span });
+      });
+
+      /* Capture checkboxes as text symbols */
+      const cbs   = document.querySelectorAll('#form-wrapper input[type="checkbox"]');
+      const cbSwap = [];
+      cbs.forEach(cb => {
+        const sym  = document.createElement('span');
+        sym.textContent   = cb.checked ? '☑' : '☐';
+        sym.style.cssText = 'font-size:13px; display:inline-block; margin-right:4px;';
+        cb.parentNode.insertBefore(sym, cb);
+        cb.style.display = 'none';
+        cbSwap.push({ cb, sym });
+      });
+
+      try {
+        const canvas = await html2canvas(document.getElementById('form-wrapper'), {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false
+        });
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageW = pdf.internal.pageSize.getWidth();
+        const pageH = pdf.internal.pageSize.getHeight();
+        const imgH  = (canvas.height * pageW) / canvas.width;
+
+        if (imgH <= pageH) {
+          pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pageW, imgH);
+        } else {
+          /* Multi-page if form is taller than A4 */
+          let yLeft = canvas.height;
+          let yPos  = 0;
+          while (yLeft > 0) {
+            const sliceH    = Math.min(yLeft, (canvas.width * pageH) / pageW);
+            const sliceCanvas = document.createElement('canvas');
+            sliceCanvas.width  = canvas.width;
+            sliceCanvas.height = sliceH;
+            sliceCanvas.getContext('2d').drawImage(canvas, 0, yPos, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+            pdf.addImage(sliceCanvas.toDataURL('image/png'), 'PNG', 0, 0, pageW, (sliceH * pageW) / canvas.width);
+            yLeft -= sliceH;
+            yPos  += sliceH;
+            if (yLeft > 0) pdf.addPage();
+          }
+        }
+
+        pdf.save('MARINA_Purchase_Request.pdf');
+      } catch(e) {
+        alert('PDF generation failed: ' + e.message);
+      } finally {
+        /* Restore inputs */
+        swaps.forEach(({ inp, span }) => { span.remove(); inp.style.display = ''; });
+        cbSwap.forEach(({ cb, sym }) => { sym.remove(); cb.style.display = ''; });
+        btn.disabled    = false;
+        btn.innerHTML   = '&#11015; Download as PDF';
+      }
+    }
+  </script>
+</body>
+</html>
